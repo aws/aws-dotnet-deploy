@@ -23,7 +23,7 @@ namespace AWS.Deploy.CLI.UnitTests.Utilities
         public static string ResolvePathToSolution()
         {
             var path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-            while (path != null && !string.Equals(new DirectoryInfo(path).Name, "aws-dotnet-deploy", StringComparison.OrdinalIgnoreCase))
+            while (path != null && !File.Exists(Path.Combine(path, "AWS.Deploy.sln")))
             {
                 path = Directory.GetParent(path)!.FullName;
             }
