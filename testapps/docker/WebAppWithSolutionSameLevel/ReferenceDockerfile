@@ -1,18 +1,21 @@
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+USER app
 WORKDIR /app
-EXPOSE 80
-EXPOSE 443
+EXPOSE 8080
+EXPOSE 8081
 
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
 WORKDIR /src
 COPY ["WebAppWithSolutionSameLevel.csproj", ""]
-RUN dotnet restore "WebAppWithSolutionSameLevel.csproj"
+RUN dotnet restore "WebAppWithSolutionSameLevel.csproj" -a $TARGETARCH
 COPY . .
 WORKDIR "/src/"
-RUN dotnet build "WebAppWithSolutionSameLevel.csproj" -c Release -o /app/build
+RUN dotnet build "WebAppWithSolutionSameLevel.csproj" -c Release -o /app/build -a $TARGETARCH
 
 FROM build AS publish
-RUN dotnet publish "WebAppWithSolutionSameLevel.csproj" -c Release -o /app/publish
+ARG TARGETARCH
+RUN dotnet publish "WebAppWithSolutionSameLevel.csproj" -c Release -o /app/publish -a $TARGETARCH
 
 FROM base AS final
 WORKDIR /app

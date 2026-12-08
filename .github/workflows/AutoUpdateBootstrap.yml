@@ -37,7 +37,7 @@ jobs:
     - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       with:
         fetch-depth: '0'
-        ref: dev
+        ref: main
         ssh-key: ${{ env.DEPLOY_KEY }}
 
     - name: Setup .NET
@@ -119,6 +119,6 @@ jobs:
         git push origin update-cdk-bootstrap-template
         gh pr create \
           --title "Update CDK Bootstrap Template to Version $NEW_VERSION" \
-          --base dev \
+          --base main \
           --head update-cdk-bootstrap-template \
           --fill

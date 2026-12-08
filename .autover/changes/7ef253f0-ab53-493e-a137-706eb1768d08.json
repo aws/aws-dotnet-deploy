@@ -1,0 +1,19 @@
+{
+  "Projects": [
+    {
+      "Name": "AWS.Deploy.CLI",
+      "Type": "Minor",
+      "ChangelogMessages": [
+        "Updated the AWS SDK for .NET dependencies to version 4.1",
+        "Update CDK Bootstrap template to version 34"
+      ]
+    },
+    {
+      "Name": "AWS.Deploy.ServerMode.Client",
+      "Type": "Minor",
+      "ChangelogMessages": [
+        "Updated the AWSSDK.Core dependency to version 4.1"
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Amazon.ECS.Model;
+using Cluster = Amazon.ECS.Model.Cluster;
 using Amazon.ElasticBeanstalk.Model;
 using AWS.Deploy.CLI.TypeHintResponses;
 using AWS.Deploy.Common;
