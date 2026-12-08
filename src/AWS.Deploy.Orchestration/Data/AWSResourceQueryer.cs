@@ -26,6 +26,7 @@ using Amazon.ECR;
 using Amazon.ECR.Model;
 using Amazon.ECS;
 using Amazon.ECS.Model;
+using Cluster = Amazon.ECS.Model.Cluster;
 using Amazon.ElasticBeanstalk;
 using Amazon.ElasticBeanstalk.Model;
 using Amazon.ElasticLoadBalancingV2;

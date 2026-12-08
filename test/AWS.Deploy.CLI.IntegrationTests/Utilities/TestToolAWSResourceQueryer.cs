@@ -13,6 +13,7 @@ using Amazon.CloudWatchEvents.Model;
 using Amazon.EC2.Model;
 using Amazon.ECR.Model;
 using Amazon.ECS.Model;
+using Cluster = Amazon.ECS.Model.Cluster;
 using Amazon.ElasticBeanstalk.Model;
 using Amazon.ElasticLoadBalancingV2;
 using Amazon.IdentityManagement.Model;
