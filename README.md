@@ -1,6 +1,6 @@
 # AWS .NET deployment tool 
 [![nuget](https://img.shields.io/nuget/v/AWS.Deploy.Tools.svg) ![downloads](https://img.shields.io/nuget/dt/AWS.Deploy.Tools.svg)](https://www.nuget.org/packages/AWS.Deploy.Tools/)
-[![build status](https://img.shields.io/github/actions/workflow/status/aws/aws-dotnet-deploy/codebuild-ci.yml?branch=dev)](https://github.com/aws/aws-dotnet-deploy/actions/workflows/codebuild-ci.yml)
+[![build status](https://img.shields.io/github/actions/workflow/status/aws/aws-dotnet-deploy/aws-ci.yml?branch=main)](https://github.com/aws/aws-dotnet-deploy/actions/workflows/aws-ci.yml)
 [![code coverage](https://img.shields.io/codecov/c/github/aws/aws-dotnet-deploy/dev.svg)](https://codecov.io/gh/aws/aws-dotnet-deploy)
 
 ## Overview
