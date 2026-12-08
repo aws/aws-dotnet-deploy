@@ -1,3 +1,12 @@
+## Release 2026-12-08
+
+### AWS.Deploy.CLI (2.2.0)
+* Updated the AWS SDK for .NET dependencies to version 4.1
+* Update CDK Bootstrap template to version 34
+### AWS.Deploy.ServerMode.Client (2.2.0)
+* Updated the AWSSDK.Core dependency to version 4.1
+### AWS.Deploy.Recipes.CDK.Common (2.2.0)
+
 ## Release 2026-10-30 #2
 
 ### AWS.Deploy.CLI (2.1.3)
