@@ -43,7 +43,7 @@ namespace AWS.Deploy.CLI.IntegrationTests
             _testAppManager = new TestAppManager();
         }
 
-        protected async Task DeployWithDefaultConfigurations(params string[] components)
+        protected async Task DeployWithDefaultConfigurations(bool redeploy, params string[] components)
         {
             _stackName = $"{components[1]}{Guid.NewGuid().ToString().Split('-').Last()}";
 
@@ -104,24 +104,27 @@ namespace AWS.Deploy.CLI.IntegrationTests
                 interactiveService?.ReadStdOutStartToEnd();
             }
 
-            try
+            if (redeploy)
             {
-                // Perform re-deployment
-                var deployArgs = new[] { "deploy", "--project-path", _testAppManager.GetProjectPath(Path.Combine(components)), "--application-name", _stackName, "--diagnostics" };
-                Assert.Equal(CommandReturnCodes.SUCCESS, await _serviceCollection.RunDeployToolAsync(deployArgs,
-                    provider =>
-                    {
-                        interactiveService = provider.GetRequiredService<InMemoryInteractiveService>();
+                try
+                {
+                    // Perform re-deployment
+                    var deployArgs = new[] { "deploy", "--project-path", _testAppManager.GetProjectPath(Path.Combine(components)), "--application-name", _stackName, "--diagnostics" };
+                    Assert.Equal(CommandReturnCodes.SUCCESS, await _serviceCollection.RunDeployToolAsync(deployArgs,
+                        provider =>
+                        {
+                            interactiveService = provider.GetRequiredService<InMemoryInteractiveService>();
 
-                        // Arrange input for re-deployment
-                        interactiveService.StdInWriter.Write(Environment.NewLine); // Select default option settings
-                        interactiveService.StdInWriter.Flush();
-                    }));
-                Assert.Equal(StackStatus.UPDATE_COMPLETE, await _cloudFormationHelper.GetStackStatus(_stackName));
-            }
-            finally
-            {
-                interactiveService?.ReadStdOutStartToEnd();
+                            // Arrange input for re-deployment
+                            interactiveService.StdInWriter.Write(Environment.NewLine); // Select default option settings
+                            interactiveService.StdInWriter.Flush();
+                        }));
+                    Assert.Equal(StackStatus.UPDATE_COMPLETE, await _cloudFormationHelper.GetStackStatus(_stackName));
+                }
+                finally
+                {
+                    interactiveService?.ReadStdOutStartToEnd();
+                }
             }
 
             try
@@ -151,13 +154,16 @@ namespace AWS.Deploy.CLI.IntegrationTests
     public class ConsoleAppServiceTests : ConsoleAppTests
     {
         [Fact]
-        public Task DefaultConfigurations() => DeployWithDefaultConfigurations("testapps", "ConsoleAppService", "ConsoleAppService.csproj");
+        public Task DefaultConfigurations() => DeployWithDefaultConfigurations(redeploy: true, "testapps", "ConsoleAppService", "ConsoleAppService.csproj");
     }
 
     public class ConsoleAppTaskTests : ConsoleAppTests
     {
+        // This app prints one line and exits, but the default recommendation deploys it as an ECS service. A redeployment
+        // waits for that service to be stable, which took between 2 and 32 minutes. ConsoleAppServiceTests covers the
+        // redeployment with the same recipe and an app that keeps running.
         [Fact]
-        public Task DefaultConfigurations() => DeployWithDefaultConfigurations("testapps", "ConsoleAppTask", "ConsoleAppTask.csproj");
+        public Task DefaultConfigurations() => DeployWithDefaultConfigurations(redeploy: false, "testapps", "ConsoleAppTask", "ConsoleAppTask.csproj");
     }
 
     public class ConsoleAppArmTests : ConsoleAppTests
