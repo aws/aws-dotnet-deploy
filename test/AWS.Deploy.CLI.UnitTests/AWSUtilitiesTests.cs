@@ -27,7 +27,7 @@ namespace AWS.Deploy.CLI.UnitTests
         private readonly Mock<ICredentialProfileStoreChainFactory> _mockCredentialChainFactory;
         private readonly Mock<ISharedCredentialsFileFactory> _mockSharedCredentialsFileFactory;
         private readonly Mock<IAWSCredentialsFactory> _mockAWSCredentialsFactory;
-        private CredentialProfileStoreChain _credentialProfileStoreChain;
+        private readonly CredentialProfileStoreChain _credentialProfileStoreChain;
 
         private readonly string _tempCredentialsFile;
         private SharedCredentialsFile _sharedCredentialsFile;
@@ -43,15 +43,16 @@ namespace AWS.Deploy.CLI.UnitTests
             _mockSharedCredentialsFileFactory = new Mock<ISharedCredentialsFileFactory>();
             _mockAWSCredentialsFactory = new Mock<IAWSCredentialsFactory>();
 
-            _credentialProfileStoreChain = new CredentialProfileStoreChain();
+            // Create a temporary credentials file
+            _tempCredentialsFile = Path.GetTempFileName();
+            Environment.SetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE", _tempCredentialsFile);
+
+            // Profiles are read from and registered in the temporary file, never the user's own credentials file.
+            _credentialProfileStoreChain = new CredentialProfileStoreChain(_tempCredentialsFile);
 
             _mockCredentialChainFactory
                 .Setup(f => f.Create())
                 .Returns(_credentialProfileStoreChain);
-
-            // Create a temporary credentials file
-            _tempCredentialsFile = Path.GetTempFileName();
-            Environment.SetEnvironmentVariable("AWS_SHARED_CREDENTIALS_FILE", _tempCredentialsFile);
 
             // Create a real SharedCredentialsFile instance
             _sharedCredentialsFile = new SharedCredentialsFile(_tempCredentialsFile);
@@ -121,13 +122,7 @@ namespace AWS.Deploy.CLI.UnitTests
                 Region = RegionEndpoint.USEast1
             };
 
-            var store = new CredentialProfileStoreChain();
-            store.RegisterProfile(mockProfile);
-            _credentialProfileStoreChain = store;
-
-            _mockCredentialChainFactory
-                .Setup(f => f.Create())
-                .Returns(_credentialProfileStoreChain);
+            _credentialProfileStoreChain.RegisterProfile(mockProfile);
 
             // Act
             var result = await awsUtilities.ResolveAWSCredentials(profileName);
@@ -154,13 +149,7 @@ namespace AWS.Deploy.CLI.UnitTests
                 Region = null
             };
 
-            var store = new CredentialProfileStoreChain();
-            store.RegisterProfile(mockProfile);
-            _credentialProfileStoreChain = store;
-
-            _mockCredentialChainFactory
-                .Setup(f => f.Create())
-                .Returns(_credentialProfileStoreChain);
+            _credentialProfileStoreChain.RegisterProfile(mockProfile);
 
             // Act
             var result = await awsUtilities.ResolveAWSCredentials(profileName);
@@ -177,13 +166,6 @@ namespace AWS.Deploy.CLI.UnitTests
             // Arrange
             var awsUtilities = CreateAWSUtilities();
             var profileName = "invalid-profile";
-
-            var store = new CredentialProfileStoreChain();
-            _credentialProfileStoreChain = store;
-
-            _mockCredentialChainFactory
-                .Setup(f => f.Create())
-                .Returns(_credentialProfileStoreChain);
 
             // Act & Assert
             await Assert.ThrowsAsync<FailedToGetCredentialsForProfile>(() => awsUtilities.ResolveAWSCredentials(profileName));
@@ -226,13 +208,6 @@ namespace AWS.Deploy.CLI.UnitTests
             _mockConsoleUtilities
                 .Setup(c => c.AskUserToChoose(It.IsAny<List<string>>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
                 .Returns(selectedProfileName);
-
-            var store = new CredentialProfileStoreChain(_tempCredentialsFile);
-            _credentialProfileStoreChain = store;
-
-            _mockCredentialChainFactory
-                .Setup(f => f.Create())
-                .Returns(_credentialProfileStoreChain);
 
             // Act
             var result = await awsUtilities.ResolveAWSCredentials(null);

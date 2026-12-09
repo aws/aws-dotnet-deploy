@@ -125,16 +125,15 @@ namespace AWS.Deploy.CLI.IntegrationTests
         }
     }
 
+    // Each single-instance Beanstalk environment uses an Elastic IP and an account has five by default.
+    // The two tests in this class run one after the other, so the classes together stay within that.
     public class WebAppNoDockerFileLinuxTests : WebAppNoDockerFileTests
     {
         [Fact]
         public Task EBDefaultConfigurations() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Linux.json", true);
-    }
 
-    public class WebAppNoDockerFileLinuxSelfContainedTests : WebAppNoDockerFileTests
-    {
         [Fact]
-        public Task EBDefaultConfigurations() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Linux-SelfContained.json", true);
+        public Task EBSelfContained() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Linux-SelfContained.json", true);
     }
 
     public class WebAppNoDockerFileWindowsTests : WebAppNoDockerFileTests
@@ -260,7 +259,8 @@ namespace AWS.Deploy.CLI.IntegrationTests
         }
     }
 
-    public class WebAppNoDockerFileRetiredDotnetTests : WebAppNoDockerFileTests
+    // These two tests share a class for the same reason as the Linux tests above.
+    public class WebAppNoDockerFileDotnetVersionTests : WebAppNoDockerFileTests
     {
         [Fact]
         public async Task DeployRetiredDotnetVersion()
@@ -328,10 +328,7 @@ namespace AWS.Deploy.CLI.IntegrationTests
             // Verify application is deleted
             Assert.True(await _cloudFormationHelper.IsStackDeleted(_stackName), $"{_stackName} still exists.");
         }
-    }
 
-    public class WebAppNoDockerFileDotnet10Tests : WebAppNoDockerFileTests
-    {
         [Fact]
         public async Task DeployDotnet10Version()
         {
