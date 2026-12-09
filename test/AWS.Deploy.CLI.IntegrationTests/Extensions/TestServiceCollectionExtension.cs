@@ -37,7 +37,10 @@ namespace AWS.Deploy.CLI.IntegrationTests.Extensions
                 registrar.ServiceProviderBuilt += onProviderBuilt;
 
             var app = App.ConfigureServices(registrar);
-            return await App.RunAsync(args, app, registrar);
+
+            // The CLI runs without a synchronization context. xUnit's runs test code on one thread per CPU, and the tool
+            // blocks its thread while it validates settings, so deployments that ran at the same time hung each other.
+            return await Task.Run(() => App.RunAsync(args, app, registrar));
         }
 
     }

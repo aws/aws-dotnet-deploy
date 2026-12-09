@@ -45,7 +45,7 @@ namespace AWS.Deploy.CLI.IntegrationTests.Helpers
             var optionSettingHandler = serviceProvider.GetRequiredService<IOptionSettingHandler>();
             var deploymentSettingHandler = serviceProvider.GetRequiredService<IDeploymentSettingsHandler>();
 
-            var orchestratorSession = new OrchestratorSession(parser.Parse(projectPath).Result);
+            var orchestratorSession = new OrchestratorSession(await parser.Parse(projectPath));
             var cloudApplication = new CloudApplication(applicationName, "", CloudApplicationResourceType.CloudFormationStack, recipeId);
 
             var recommendationEngine = new RecommendationEngine(orchestratorSession, serviceProvider.GetRequiredService<IRecipeHandler>());
