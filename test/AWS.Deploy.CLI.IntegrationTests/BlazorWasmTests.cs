@@ -16,13 +16,10 @@ using Xunit;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    public class BlazorWasmTests : IDisposable
+    public class BlazorWasmTests : DeploymentTestBase
     {
         private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
         private readonly CloudFrontHelper _cloudFrontHelper;
-        private string? _stackName;
-        private bool _isDisposed;
         private readonly TestAppManager _testAppManager;
 
         public BlazorWasmTests()
@@ -31,9 +28,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
 
             _serviceCollection.AddCustomServices();
             _serviceCollection.AddTestServices();
-
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
             _cloudFrontHelper = new CloudFrontHelper(new Amazon.CloudFront.AmazonCloudFrontClient());
 
             _testAppManager = new TestAppManager();
@@ -156,33 +150,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
             {
                 interactiveService?.ReadStdOutStartToEnd();
             }
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~BlazorWasmTests()
-        {
-            Dispose(false);
         }
     }
 }

@@ -4,9 +4,13 @@
 using System;
 using System.Threading.Tasks;
 using AWS.Deploy.CLI.IntegrationTests.Services;
+using AWS.Deploy.CLI.IntegrationTests.Utilities;
 using AWS.Deploy.CLI.Utilities;
+using AWS.Deploy.Common.Data;
 using AWS.Deploy.Orchestration;
+using AWS.Deploy.Orchestration.Utilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AWS.Deploy.CLI.IntegrationTests.Extensions
 {
@@ -21,6 +25,8 @@ namespace AWS.Deploy.CLI.IntegrationTests.Extensions
             serviceCollection.AddSingleton<InMemoryInteractiveService>();
             serviceCollection.AddSingleton<IToolInteractiveService>(serviceProvider => serviceProvider.GetRequiredService<InMemoryInteractiveService>());
             serviceCollection.AddSingleton<IOrchestratorInteractiveService>(serviceProvider => serviceProvider.GetRequiredService<InMemoryInteractiveService>());
+            serviceCollection.Replace(ServiceDescriptor.Singleton<IAWSResourceQueryer, SharedPlatformsAWSResourceQueryer>());
+            serviceCollection.Replace(ServiceDescriptor.Singleton<ICommandLineWrapper, SerialBootstrapCommandLineWrapper>());
         }
 
         public static async Task<int> RunDeployToolAsync(this IServiceCollection serviceCollection,
@@ -33,7 +39,10 @@ namespace AWS.Deploy.CLI.IntegrationTests.Extensions
                 registrar.ServiceProviderBuilt += onProviderBuilt;
 
             var app = App.ConfigureServices(registrar);
-            return await App.RunAsync(args, app, registrar);
+
+            // The CLI runs without a synchronization context. xUnit's runs test code on one thread per CPU, and the tool
+            // blocks its thread while it validates settings, so deployments that ran at the same time hung each other.
+            return await Task.Run(() => App.RunAsync(args, app, registrar));
         }
 
     }

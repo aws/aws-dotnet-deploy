@@ -19,16 +19,15 @@ using Environment = System.Environment;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    public class WebAppNoDockerFileTests : IDisposable
+    // xUnit runs the tests of a class one after another. Each test below takes 10 to 15 minutes,
+    // so each one is in its own class to let them run in parallel.
+    public abstract class WebAppNoDockerFileTests : DeploymentTestBase
     {
-        private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
-        private bool _isDisposed;
-        private string? _stackName;
-        private readonly TestAppManager _testAppManager;
+        protected readonly IServiceCollection _serviceCollection;
+        protected readonly TestAppManager _testAppManager;
         private readonly string _customWorkspace;
 
-        public WebAppNoDockerFileTests()
+        protected WebAppNoDockerFileTests()
         {
             _serviceCollection = new ServiceCollection();
 
@@ -49,18 +48,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
             _customWorkspace = Path.Combine(Path.GetTempPath(), $"deploy-tool-workspace{Guid.NewGuid().ToString().Split('-').Last()}");
             Helpers.Utilities.OverrideDefaultWorkspace(_serviceCollection.BuildServiceProvider(), _customWorkspace);
 
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
-
             _testAppManager = new TestAppManager();
         }
 
-        [Theory]
-        [InlineData("ElasticBeanStalkConfigFile-Linux.json", true)]
-        [InlineData("ElasticBeanStalkConfigFile-Linux-SelfContained.json", true)]
-        [InlineData("ElasticBeanStalkConfigFile-Windows.json", false)]
-        [InlineData("ElasticBeanStalkConfigFile-Windows-SelfContained.json", false)]
-        public async Task EBDefaultConfigurations(string configFile, bool linux)
+        protected async Task DeployWithConfigFile(string configFile, bool linux)
         {
             _stackName = $"BeanstalkTest-{Guid.NewGuid().ToString().Split('-').Last()}";
 
@@ -132,7 +123,33 @@ namespace AWS.Deploy.CLI.IntegrationTests
             // Verify application is deleted
             Assert.True(await _cloudFormationHelper.IsStackDeleted(_stackName), $"{_stackName} still exists.");
         }
+    }
 
+    // Each single-instance Beanstalk environment uses an Elastic IP and an account has five by default.
+    // The two tests in this class run one after the other, so the classes together stay within that.
+    public class WebAppNoDockerFileLinuxTests : WebAppNoDockerFileTests
+    {
+        [Fact]
+        public Task EBDefaultConfigurations() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Linux.json", true);
+
+        [Fact]
+        public Task EBSelfContained() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Linux-SelfContained.json", true);
+    }
+
+    public class WebAppNoDockerFileWindowsTests : WebAppNoDockerFileTests
+    {
+        [Fact]
+        public Task EBDefaultConfigurations() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Windows.json", false);
+    }
+
+    public class WebAppNoDockerFileWindowsSelfContainedTests : WebAppNoDockerFileTests
+    {
+        [Fact]
+        public Task EBDefaultConfigurations() => DeployWithConfigFile("ElasticBeanStalkConfigFile-Windows-SelfContained.json", false);
+    }
+
+    public class WebAppNoDockerFileArmTests : WebAppNoDockerFileTests
+    {
         [Fact]
         public async Task BeanstalkArmDeployment()
         {
@@ -240,7 +257,11 @@ namespace AWS.Deploy.CLI.IntegrationTests
             // Verify application is deleted
             Assert.True(await _cloudFormationHelper.IsStackDeleted(_stackName), $"{_stackName} still exists.");
         }
+    }
 
+    // These two tests share a class for the same reason as the Linux tests above.
+    public class WebAppNoDockerFileDotnetVersionTests : WebAppNoDockerFileTests
+    {
         [Fact]
         public async Task DeployRetiredDotnetVersion()
         {
@@ -308,7 +329,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
             Assert.True(await _cloudFormationHelper.IsStackDeleted(_stackName), $"{_stackName} still exists.");
         }
 
-
         [Fact]
         public async Task DeployDotnet10Version()
         {
@@ -374,33 +394,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
 
             // Verify application is deleted
             Assert.True(await _cloudFormationHelper.IsStackDeleted(_stackName), $"{_stackName} still exists.");
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~WebAppNoDockerFileTests()
-        {
-            Dispose(false);
         }
     }
 }
