@@ -18,13 +18,10 @@ using Task = System.Threading.Tasks.Task;
 
 namespace AWS.Deploy.CLI.IntegrationTests.ConfigFileDeployment
 {
-    public class ECSFargateDeploymentTest : IDisposable
+    public class ECSFargateDeploymentTest : DeploymentTestBase
     {
         private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
         private readonly ECSHelper _ecsHelper;
-        private bool _isDisposed;
-        private string? _stackName;
         private string? _clusterName;
         private readonly TestAppManager _testAppManager;
 
@@ -37,9 +34,6 @@ namespace AWS.Deploy.CLI.IntegrationTests.ConfigFileDeployment
 
             _serviceCollection.AddCustomServices();
             _serviceCollection.AddTestServices();
-
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
 
             _testAppManager = new TestAppManager();
         }
@@ -126,33 +120,6 @@ namespace AWS.Deploy.CLI.IntegrationTests.ConfigFileDeployment
             {
                 interactiveService?.ReadStdOutStartToEnd();
             }
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~ECSFargateDeploymentTest()
-        {
-            Dispose(false);
         }
     }
 }

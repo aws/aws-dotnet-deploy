@@ -28,13 +28,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
     /// invokes it via the AgentCore SDK, and tears down the stack.
     /// Requires AWS credentials with Bedrock and AgentCore permissions.
     /// </summary>
-    public class AgentCoreDeploymentTests : IDisposable
+    public class AgentCoreDeploymentTests : DeploymentTestBase
     {
         private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
         private readonly ITestOutputHelper _output;
-        private bool _isDisposed;
-        private string? _stackName;
         private readonly TestAppManager _testAppManager;
 
         public AgentCoreDeploymentTests(ITestOutputHelper output)
@@ -43,9 +40,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
             _serviceCollection = new ServiceCollection();
             _serviceCollection.AddCustomServices();
             _serviceCollection.AddTestServices();
-
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
 
             _testAppManager = new TestAppManager();
         }
@@ -141,32 +135,5 @@ namespace AWS.Deploy.CLI.IntegrationTests
             }
         }
 
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~AgentCoreDeploymentTests()
-        {
-            Dispose(false);
-        }
     }
 }

@@ -18,17 +18,16 @@ using Xunit;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    public class ConsoleAppTests : IDisposable
+    // xUnit runs the tests of a class one after another. Each deployment below takes around 7 minutes,
+    // so each one is in its own class to let them run in parallel.
+    public abstract class ConsoleAppTests : DeploymentTestBase
     {
-        private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
-        private readonly ECSHelper _ecsHelper;
-        private readonly CloudWatchLogsHelper _cloudWatchLogsHelper;
-        private bool _isDisposed;
-        private string? _stackName;
-        private readonly TestAppManager _testAppManager;
+        protected readonly IServiceCollection _serviceCollection;
+        protected readonly ECSHelper _ecsHelper;
+        protected readonly CloudWatchLogsHelper _cloudWatchLogsHelper;
+        protected readonly TestAppManager _testAppManager;
 
-        public ConsoleAppTests()
+        protected ConsoleAppTests()
         {
             var ecsClient = new AmazonECSClient();
             _ecsHelper = new ECSHelper(ecsClient);
@@ -41,16 +40,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
             _serviceCollection.AddCustomServices();
             _serviceCollection.AddTestServices();
 
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
-
             _testAppManager = new TestAppManager();
         }
 
-        [Theory]
-        [InlineData("testapps", "ConsoleAppService", "ConsoleAppService.csproj")]
-        [InlineData("testapps", "ConsoleAppTask", "ConsoleAppTask.csproj")]
-        public async Task DefaultConfigurations(params string[] components)
+        protected async Task DeployWithDefaultConfigurations(params string[] components)
         {
             _stackName = $"{components[1]}{Guid.NewGuid().ToString().Split('-').Last()}";
 
@@ -78,8 +71,7 @@ namespace AWS.Deploy.CLI.IntegrationTests
 
                 // Verify CloudWatch logs
                 var logGroup = await _ecsHelper.GetLogGroup(_stackName);
-                var logMessages = await _cloudWatchLogsHelper.GetLogMessages(logGroup);
-                Assert.Contains("Hello World!", logMessages);
+                await _cloudWatchLogsHelper.WaitUntilLogMessageExists(logGroup, "Hello World!", TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(5));
 
                 var deployStdOut = interactiveService.StdOutReader.ReadAllLines();
 
@@ -154,7 +146,22 @@ namespace AWS.Deploy.CLI.IntegrationTests
                 interactiveService?.ReadStdOutStartToEnd();
             }
         }
+    }
 
+    public class ConsoleAppServiceTests : ConsoleAppTests
+    {
+        [Fact]
+        public Task DefaultConfigurations() => DeployWithDefaultConfigurations("testapps", "ConsoleAppService", "ConsoleAppService.csproj");
+    }
+
+    public class ConsoleAppTaskTests : ConsoleAppTests
+    {
+        [Fact]
+        public Task DefaultConfigurations() => DeployWithDefaultConfigurations("testapps", "ConsoleAppTask", "ConsoleAppTask.csproj");
+    }
+
+    public class ConsoleAppArmTests : ConsoleAppTests
+    {
         [Theory]
         [InlineData("testapps", "ConsoleAppArmDeployment", "ConsoleAppArmDeployment.csproj")]
         public async Task FargateArmDeployment(params string[] components)
@@ -187,8 +194,7 @@ namespace AWS.Deploy.CLI.IntegrationTests
 
                 // Verify CloudWatch logs
                 var logGroup = await _ecsHelper.GetLogGroup(_stackName);
-                var logMessages = await _cloudWatchLogsHelper.GetLogMessages(logGroup);
-                Assert.Contains("Hello World!", logMessages);
+                await _cloudWatchLogsHelper.WaitUntilLogMessageExists(logGroup, "Hello World!", TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(5));
 
                 var deployStdOut = interactiveService.StdOutReader.ReadAllLines();
 
@@ -261,33 +267,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
             {
                 interactiveService?.ReadStdOutStartToEnd();
             }
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~ConsoleAppTests()
-        {
-            Dispose(false);
         }
     }
 }

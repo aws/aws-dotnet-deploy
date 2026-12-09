@@ -28,9 +28,9 @@ using Xunit;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    public class ServerModeTests : IDisposable
+    [Collection(nameof(ElasticBeanstalkTestCollection))]
+    public class ServerModeTests : IAsyncLifetime
     {
-        private bool _isDisposed;
         private string? _stackName;
         private readonly CloudFormationHelper _cloudFormationHelper;
 
@@ -640,36 +640,19 @@ namespace AWS.Deploy.CLI.IntegrationTests
             };
         }
 
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
+        public Task InitializeAsync() => Task.CompletedTask;
 
-        protected virtual void Dispose(bool disposing)
+        public async Task DisposeAsync()
         {
-            if (_isDisposed) return;
-
-            if (disposing)
+            if (!string.IsNullOrEmpty(_stackName))
             {
-                if(!string.IsNullOrEmpty(_stackName))
+                if (!await _cloudFormationHelper.IsStackDeleted(_stackName))
                 {
-                    var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                    if (!isStackDeleted)
-                    {
-                        _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                    }
-
-                    _interactiveService.ReadStdOutStartToEnd();
+                    await _cloudFormationHelper.DeleteStack(_stackName);
                 }
+
+                _interactiveService.ReadStdOutStartToEnd();
             }
-
-            _isDisposed = true;
-        }
-
-        ~ServerModeTests()
-        {
-            Dispose(false);
         }
     }
 }

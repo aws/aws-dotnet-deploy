@@ -5,7 +5,8 @@ using Xunit;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    // Serializes web app deploy/session tests so parallel runs don't throttle Elastic Beanstalk APIs.
+    // Server mode session tests list Elastic Beanstalk resources as soon as they start. Those calls were throttled when the
+    // sessions started together with every other test class, so these tests run one at a time after the parallel tests.
     [CollectionDefinition(nameof(ElasticBeanstalkTestCollection), DisableParallelization = true)]
     public class ElasticBeanstalkTestCollection
     {

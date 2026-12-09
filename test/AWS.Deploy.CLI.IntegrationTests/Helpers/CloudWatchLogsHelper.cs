@@ -1,11 +1,11 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Generic;
-using System.Linq;
+using System;
 using System.Threading.Tasks;
 using Amazon.CloudWatchLogs;
 using Amazon.CloudWatchLogs.Model;
+using Xunit;
 
 namespace AWS.Deploy.CLI.IntegrationTests.Helpers
 {
@@ -18,49 +18,39 @@ namespace AWS.Deploy.CLI.IntegrationTests.Helpers
             _client = client;
         }
 
-        public async Task<IEnumerable<string>> GetLogMessages(string logGroup)
+        /// <summary>
+        /// Waits until <paramref name="message"/> shows up in the log group.
+        /// Containers send their output to CloudWatch Logs in batches, so it is not there yet when the deployment completes.
+        /// </summary>
+        public async Task WaitUntilLogMessageExists(string logGroup, string message, TimeSpan frequency, TimeSpan timeout)
         {
-            var logStream = await GetLatestLogStream(logGroup);
-            return await GetLogMessages(logGroup, logStream);
+            try
+            {
+                await Orchestration.Utilities.Helpers.WaitUntil(() => LogMessageExists(logGroup, message), frequency, timeout);
+            }
+            catch (TimeoutException)
+            {
+                Assert.True(false, $"\"{message}\" was not found in the {logGroup} log group.");
+            }
         }
 
-        private async Task<IEnumerable<string>> GetLogMessages(string logGroup, string logStreamName)
+        private async Task<bool> LogMessageExists(string logGroup, string message)
         {
-            var request = new GetLogEventsRequest
+            var request = new FilterLogEventsRequest
             {
                 LogGroupName = logGroup,
-                LogStreamName = logStreamName
+                FilterPattern = $"\"{message}\""
             };
-            ;
-            var logMessages = new List<string>();
 
-            var listStacksPaginator = _client.Paginators.GetLogEvents(request);
-            await foreach (var response in listStacksPaginator.Responses)
+            await foreach (var logEvent in _client.Paginators.FilterLogEvents(request).Events)
             {
-                // When there are no new events, Events list is returned empty.
-                // Therefore, we want to stop the paginator and return the response.
-                // Otherwise, paginator will end up in an infinite loop.
-                if (response.Events.Count == 0)
+                if (logEvent.Message.Contains(message))
                 {
-                    break;
+                    return true;
                 }
-
-                var messages = response.Events.Select(e => e.Message);
-                logMessages.AddRange(messages);
             }
 
-            return logMessages;
-        }
-
-        private async Task<string> GetLatestLogStream(string logGroup)
-        {
-            var request = new DescribeLogStreamsRequest
-            {
-                LogGroupName = logGroup
-            };
-
-            var response = await _client.DescribeLogStreamsAsync(request);
-            return response.LogStreams.First().LogStreamName;
+            return false;
         }
     }
 }

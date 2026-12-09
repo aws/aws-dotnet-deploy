@@ -20,16 +20,15 @@ using Task = System.Threading.Tasks.Task;
 
 namespace AWS.Deploy.CLI.IntegrationTests
 {
-    public class WebAppWithDockerFileTests : IDisposable
+    // xUnit runs the tests of a class one after another. The deployments below take 5 to 15 minutes,
+    // so each one is in its own class to let them run in parallel.
+    public abstract class WebAppWithDockerFileTests : DeploymentTestBase
     {
-        private readonly IServiceCollection _serviceCollection;
-        private readonly CloudFormationHelper _cloudFormationHelper;
-        private readonly ECSHelper _ecsHelper;
-        private bool _isDisposed;
-        private string? _stackName;
-        private readonly TestAppManager _testAppManager;
+        protected readonly IServiceCollection _serviceCollection;
+        protected readonly ECSHelper _ecsHelper;
+        protected readonly TestAppManager _testAppManager;
 
-        public WebAppWithDockerFileTests()
+        protected WebAppWithDockerFileTests()
         {
             var ecsClient = new AmazonECSClient();
             _ecsHelper = new ECSHelper(ecsClient);
@@ -39,12 +38,12 @@ namespace AWS.Deploy.CLI.IntegrationTests
             _serviceCollection.AddCustomServices();
             _serviceCollection.AddTestServices();
 
-            var cloudFormationClient = new AmazonCloudFormationClient();
-            _cloudFormationHelper = new CloudFormationHelper(cloudFormationClient);
-
             _testAppManager = new TestAppManager();
         }
+    }
 
+    public class WebAppWithDockerFileDefaultTests : WebAppWithDockerFileTests
+    {
         [Fact]
         public async Task ApplySettingsWithoutDeploying()
         {
@@ -204,7 +203,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
                 interactiveService?.ReadStdOutStartToEnd();
             }
         }
+    }
 
+    public class WebAppWithDockerFileCustomPortTests : WebAppWithDockerFileTests
+    {
         [Fact]
         public async Task CustomContainerPortConfigurations()
         {
@@ -257,7 +259,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
                 interactiveService?.ReadStdOutStartToEnd();
             }
         }
+    }
 
+    public class WebAppWithDockerFileAppRunnerTests : WebAppWithDockerFileTests
+    {
         [Fact(Skip = "AWS App Runner no longer allows new service creation in the test account.")]
         public async Task AppRunnerDeployment()
         {
@@ -345,7 +350,10 @@ namespace AWS.Deploy.CLI.IntegrationTests
                 interactiveService?.ReadStdOutStartToEnd();
             }
         }
+    }
 
+    public class WebAppWithDockerFileArmTests : WebAppWithDockerFileTests
+    {
         [Fact]
         public async Task FargateArmDeployment()
         {
@@ -428,33 +436,6 @@ namespace AWS.Deploy.CLI.IntegrationTests
             {
                 interactiveService?.ReadStdOutStartToEnd();
             }
-        }
-
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (_isDisposed) return;
-
-            if (disposing && !string.IsNullOrEmpty(_stackName))
-            {
-                var isStackDeleted = _cloudFormationHelper.IsStackDeleted(_stackName).GetAwaiter().GetResult();
-                if (!isStackDeleted)
-                {
-                    _cloudFormationHelper.DeleteStack(_stackName).GetAwaiter().GetResult();
-                }
-            }
-
-            _isDisposed = true;
-        }
-
-        ~WebAppWithDockerFileTests()
-        {
-            Dispose(false);
         }
     }
 }
