@@ -24,13 +24,11 @@ namespace AWS.Deploy.CLI.IntegrationTests.Helpers
         /// </summary>
         public async Task WaitUntilLogMessageExists(string logGroup, string message, TimeSpan frequency, TimeSpan timeout)
         {
-            try
+            var deadline = DateTime.UtcNow + timeout;
+            while (!await LogMessageExists(logGroup, message))
             {
-                await Orchestration.Utilities.Helpers.WaitUntil(() => LogMessageExists(logGroup, message), frequency, timeout);
-            }
-            catch (TimeoutException)
-            {
-                Assert.True(false, $"\"{message}\" was not found in the {logGroup} log group.");
+                Assert.True(DateTime.UtcNow < deadline, $"\"{message}\" was not found in the {logGroup} log group.");
+                await Task.Delay(frequency);
             }
         }
 
