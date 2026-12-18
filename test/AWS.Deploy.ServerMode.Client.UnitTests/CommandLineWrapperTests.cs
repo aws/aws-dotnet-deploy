@@ -39,7 +39,7 @@ namespace AWS.Deploy.ServerMode.Client.UnitTests
             File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
             // Act
-            var result = await new CommandLineWrapper(false).RunExecutable(script, "server-mode --port 5 --parent-pid 7", "stdin-line");
+            var result = await new CommandLineWrapper(false).RunExecutable(script, "server-mode --port 5 --parent-pid 7");
 
             // Assert
             Assert.Equal(0, result.ExitCode);
