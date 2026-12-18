@@ -8,6 +8,7 @@ using AWS.Deploy.CLI.ServerMode.Models;
 using AWS.Deploy.Common;
 using AWS.Deploy.Common.Recipes;
 using AWS.Deploy.Recipes;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -16,6 +17,7 @@ namespace AWS.Deploy.CLI.ServerMode.Controllers
     [Produces("application/json")]
     [ApiController]
     [Route("api/v1/[controller]")]
+    [Authorize]
     public class RecipeController : ControllerBase
     {
         private readonly IRecipeHandler _recipeHandler;

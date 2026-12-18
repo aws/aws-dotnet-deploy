@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Amazon.Runtime;
@@ -84,6 +86,29 @@ namespace AWS.Deploy.ServerMode.Client.UnitTests
             {
                 await _serverModeSession.Start(CancellationToken.None);
             });
+        }
+
+        [Fact]
+        public async Task Start_WithDeployToolPath_LaunchesExecutableWithoutShell()
+        {
+            // Arrange
+            var assemblyPath = typeof(ServerModeSessionTests).Assembly.Location;
+            var deployToolPath = Path.Combine(Path.GetDirectoryName(assemblyPath)!, "sub", "..", Path.GetFileName(assemblyPath));
+            var serverModeSession = new ServerModeSession(_commandLineWrapper.Object, _httpClientHandlerMock.Object, TimeSpan.FromSeconds(5), deployToolPath: deployToolPath);
+            _commandLineWrapper
+                .Setup(wrapper => wrapper.RunExecutable(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string[]>()))
+                .ReturnsAsync(new RunResult { ExitCode = 0 }, TimeSpan.FromSeconds(100));
+            MockHttpGet(HttpStatusCode.OK);
+
+            // Act
+            await serverModeSession.Start(CancellationToken.None);
+
+            // Assert
+            _commandLineWrapper.Verify(wrapper => wrapper.RunExecutable(
+                assemblyPath,
+                It.Is<string>(arguments => Regex.IsMatch(arguments, @"^server-mode --port \d+ --parent-pid \d+$")),
+                It.IsAny<string[]>()), Times.Once);
+            _commandLineWrapper.Verify(wrapper => wrapper.Run(It.IsAny<string>(), It.IsAny<string[]>()), Times.Never);
         }
 
         [Fact]
