@@ -115,12 +115,15 @@ namespace AWS.Deploy.ServerMode.Client
         public async Task Start(CancellationToken cancellationToken)
         {
             var deployToolRoot = "dotnet aws";
+            string? deployToolFullPath = null;
             if (!string.IsNullOrEmpty(_deployToolPath))
             {
                 if (!PathUtilities.IsDeployToolPathValid(_deployToolPath))
                     throw new InvalidAssemblyReferenceException("The specified assembly location is invalid.");
 
-                deployToolRoot = _deployToolPath;
+                // Run the canonical path that was validated, not the raw string.
+                deployToolFullPath = Path.GetFullPath(_deployToolPath.Trim());
+                deployToolRoot = deployToolFullPath;
             }
 
             var currentProcessId = Process.GetCurrentProcess().Id;
@@ -144,8 +147,13 @@ namespace AWS.Deploy.ServerMode.Client
 
                 var keyInfoStdin = Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(keyInfo)));
 
-                var command = $"\"{deployToolRoot}\" server-mode --port {port} --parent-pid {currentProcessId}";
-                var startServerTask = _commandLineWrapper.Run(command, keyInfoStdin);
+                var arguments = $"server-mode --port {port} --parent-pid {currentProcessId}";
+                var command = $"\"{deployToolRoot}\" {arguments}";
+
+                // A custom deploy tool path is started directly, so no shell ever parses it.
+                var startServerTask = deployToolFullPath == null ?
+                    _commandLineWrapper.Run(command, keyInfoStdin) :
+                    _commandLineWrapper.RunExecutable(deployToolFullPath, arguments, keyInfoStdin);
 
                 _baseUrl = $"http://localhost:{port}";
                 var isServerAvailableTask = IsServerAvailable(cancellationToken);

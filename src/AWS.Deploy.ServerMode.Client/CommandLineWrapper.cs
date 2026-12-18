@@ -4,6 +4,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -25,12 +26,43 @@ namespace AWS.Deploy.ServerMode.Client
         {
             var arguments = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? $"/c {command}" : $"-c \"{command}\"";
 
-            var strOutput = new CappedStringBuilder(100);
-            var strError = new CappedStringBuilder(50);
+            var processStartInfo = CreateProcessStartInfo(GetSystemShell(), arguments);
 
-            var processStartInfo = new ProcessStartInfo
+            return await RunProcess(processStartInfo, stdIn).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Starts <paramref name="executablePath"/> directly as the process image, without a system shell.
+        /// No shell parses <paramref name="executablePath"/> or <paramref name="arguments"/>,
+        /// and <paramref name="arguments"/> is passed to the process as-is.
+        /// </summary>
+        /// <param name="executablePath">Path of the executable file to start.</param>
+        /// <param name="arguments">Command line arguments passed to the process as-is.</param>
+        /// <param name="stdIn">Lines written to the standard input of the process.</param>
+        /// <returns>The result of the process. If the process cannot be started, <see cref="RunResult.ExitCode"/> is -1 and <see cref="RunResult.StandardError"/> holds the reason.</returns>
+        public virtual async Task<RunResult> RunExecutable(string executablePath, string arguments, params string[] stdIn)
+        {
+            var processStartInfo = CreateProcessStartInfo(executablePath, arguments);
+
+            try
             {
-                FileName = GetSystemShell(),
+                return await RunProcess(processStartInfo, stdIn).ConfigureAwait(false);
+            }
+            catch (Win32Exception ex)
+            {
+                return new RunResult
+                {
+                    ExitCode = -1,
+                    StandardError = ex.Message
+                };
+            }
+        }
+
+        private ProcessStartInfo CreateProcessStartInfo(string fileName, string arguments)
+        {
+            return new ProcessStartInfo
+            {
+                FileName = fileName,
                 Arguments = arguments,
                 UseShellExecute = false, // UseShellExecute must be false in allow redirection of StdIn.
                 RedirectStandardInput = true,
@@ -38,6 +70,12 @@ namespace AWS.Deploy.ServerMode.Client
                 RedirectStandardError = true,
                 CreateNoWindow = !_diagnosticLoggingEnabled, // It allows displaying stdout and stderr on the screen.
             };
+        }
+
+        private async Task<RunResult> RunProcess(ProcessStartInfo processStartInfo, string[] stdIn)
+        {
+            var strOutput = new CappedStringBuilder(100);
+            var strError = new CappedStringBuilder(50);
 
             var process = Process.Start(processStartInfo);
             if (process == null)
