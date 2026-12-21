@@ -14,6 +14,7 @@ using AWS.Deploy.CLI.ServerMode.Services;
 using Xunit;
 using Amazon.Runtime;
 using AWS.Deploy.ServerMode.Client;
+using AWS.Deploy.ServerMode.Client.Utilities;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
 using AWS.Deploy.CLI.Commands;
@@ -356,6 +357,40 @@ namespace AWS.Deploy.CLI.UnitTests
             Assert.DoesNotContain(request1["requestId"], AwsCredentialsAuthenticationHandler.ProcessRequestIds);
             Assert.DoesNotContain(request2["requestId"], AwsCredentialsAuthenticationHandler.ProcessRequestIds);
             Assert.Contains(request3["requestId"], AwsCredentialsAuthenticationHandler.ProcessRequestIds);
+        }
+
+        [Fact]
+        public async Task RecipeEndpointsRequireAuthentication()
+        {
+            var portNumber = 4015;
+            var baseUrl = $"http://localhost:{portNumber}";
+
+            var serverCommandSettings = new ServerModeCommandSettings
+            {
+                Port = portNumber,
+                ParentPid = null,
+                UnsecureMode = true
+            };
+            var serverCommand = new ServerModeCommand(new InMemoryInteractiveService());
+            var cancelSource = new CancellationTokenSource();
+
+            _ = serverCommand.ExecuteAsync(null!, serverCommandSettings, cancelSource);
+            try
+            {
+                using var authenticatedClient = ServerModeHttpClientFactory.ConstructHttpClient(() => Task.FromResult<AWSCredentials>(new BasicAWSCredentials("access", "secret")));
+                await new RestAPIClient(baseUrl, authenticatedClient).WaitUntilServerModeReady();
+
+                using var anonymousClient = new HttpClient();
+                var unauthenticatedResponse = await anonymousClient.GetAsync($"{baseUrl}/api/v1/Recipe/recipes");
+                Assert.Equal(System.Net.HttpStatusCode.Unauthorized, unauthenticatedResponse.StatusCode);
+
+                var authenticatedResponse = await authenticatedClient.GetAsync($"{baseUrl}/api/v1/Recipe/recipes");
+                Assert.Equal(System.Net.HttpStatusCode.OK, authenticatedResponse.StatusCode);
+            }
+            finally
+            {
+                cancelSource.Cancel();
+            }
         }
 
         private string MockAuthorizationHeaderValue(string accessKey, string secretKey, string sessionToken, object? issueDate)

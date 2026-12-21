@@ -8,6 +8,12 @@ namespace AWS.Deploy.ServerMode.Client.Utilities
 {
     public class PathUtilities
     {
+        /// <summary>
+        /// Characters that cause substitution, expansion, command chaining or redirection in POSIX shells or cmd.exe.
+        /// They do not appear in a legitimate deploy tool install path.
+        /// </summary>
+        private static readonly char[] ShellMetacharacters = { '$', '`', ';', '|', '<', '>', '&', '"', '%', '\n', '\r' };
+
         public static bool IsDeployToolPathValid(string deployToolPath)
         {
             deployToolPath = deployToolPath.Trim();
@@ -19,6 +25,9 @@ namespace AWS.Deploy.ServerMode.Client.Utilities
                 return false;
 
             if (deployToolPath.Contains("&"))
+                return false;
+
+            if (deployToolPath.IndexOfAny(ShellMetacharacters) >= 0)
                 return false;
 
             if (Path.GetInvalidPathChars().Any(x => deployToolPath.Contains(x)))
