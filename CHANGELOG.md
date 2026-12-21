@@ -1,3 +1,11 @@
+## Release 2026-12-21
+
+### AWS.Deploy.CLI (2.2.1)
+* Require authentication for the server mode Recipe API endpoints.
+### AWS.Deploy.ServerMode.Client (2.2.1)
+* Launch a custom deploy tool path directly instead of through the system shell, and reject shell metacharacters in it.
+### AWS.Deploy.Recipes.CDK.Common (2.2.1)
+
 ## Release 2026-12-08
 
 ### AWS.Deploy.CLI (2.2.0)
