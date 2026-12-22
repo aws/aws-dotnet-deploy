@@ -25,7 +25,7 @@ namespace AWS.Deploy.CLI.IntegrationTests.Extensions
             serviceCollection.AddSingleton<InMemoryInteractiveService>();
             serviceCollection.AddSingleton<IToolInteractiveService>(serviceProvider => serviceProvider.GetRequiredService<InMemoryInteractiveService>());
             serviceCollection.AddSingleton<IOrchestratorInteractiveService>(serviceProvider => serviceProvider.GetRequiredService<InMemoryInteractiveService>());
-            serviceCollection.Replace(ServiceDescriptor.Singleton<IAWSResourceQueryer, SharedPlatformsAWSResourceQueryer>());
+            serviceCollection.Replace(ServiceDescriptor.Singleton<IAWSResourceQueryer, SharedBeanstalkAWSResourceQueryer>());
             serviceCollection.Replace(ServiceDescriptor.Singleton<ICommandLineWrapper, SerialBootstrapCommandLineWrapper>());
         }
 
